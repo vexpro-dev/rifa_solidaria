@@ -1,7 +1,8 @@
 import { RaffleData, RaffleNumber, PendingPurchase } from '@/types/raffle';
+import { SupabaseStorage } from './supabase-storage';
 
 const STORAGE_KEY = 'raffle_data';
-const ADMIN_PASSWORD = 'leo123456';
+const ADMIN_PASSWORD = import.meta.env.VITE_ADMIN_PASSWORD || 'leo123456';
 
 const initializeRaffleData = (): RaffleData => {
   const numbers: RaffleNumber[] = [];
@@ -26,7 +27,18 @@ const initializeRaffleData = (): RaffleData => {
   };
 };
 
-export const getRaffleData = (): RaffleData => {
+export const getRaffleData = async (): Promise<RaffleData> => {
+  try {
+    // Try to get data from Supabase first
+    const supabaseData = await SupabaseStorage.getRaffleData();
+    if (supabaseData) {
+      return supabaseData;
+    }
+  } catch (error) {
+    console.warn('Failed to fetch from Supabase, falling back to localStorage:', error);
+  }
+
+  // Fallback to localStorage
   const stored = localStorage.getItem(STORAGE_KEY);
   if (!stored) {
     const initialData = initializeRaffleData();
@@ -41,16 +53,24 @@ export const getRaffleData = (): RaffleData => {
   return data;
 };
 
-export const saveRaffleData = (data: RaffleData): void => {
+export const saveRaffleData = async (data: RaffleData): Promise<void> => {
+  try {
+    // Save to Supabase first
+    await SupabaseStorage.saveRaffleData(data);
+  } catch (error) {
+    console.warn('Failed to save to Supabase, saving to localStorage only:', error);
+  }
+  
+  // Always save to localStorage as backup
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
 };
 
-export const markNumberAsSold = (
+export const markNumberAsSold = async (
   numberValue: number,
   buyerName: string,
   buyerPhone: string
-): void => {
-  const data = getRaffleData();
+): Promise<void> => {
+  const data = await getRaffleData();
   const numberIndex = data.numbers.findIndex((n) => n.number === numberValue);
   
   if (numberIndex !== -1) {
@@ -61,12 +81,12 @@ export const markNumberAsSold = (
       buyerPhone,
       soldAt: new Date().toISOString(),
     };
-    saveRaffleData(data);
+    await saveRaffleData(data);
   }
 };
 
-export const unmarkNumberAsSold = (numberValues: number[]): void => {
-  const data = getRaffleData();
+export const unmarkNumberAsSold = async (numberValues: number[]): Promise<void> => {
+  const data = await getRaffleData();
   numberValues.forEach((num) => {
     const numberIndex = data.numbers.findIndex((n) => n.number === num);
     if (numberIndex !== -1 && data.numbers[numberIndex].status === 'sold') {
@@ -76,42 +96,42 @@ export const unmarkNumberAsSold = (numberValues: number[]): void => {
       };
     }
   });
-  saveRaffleData(data);
+  await saveRaffleData(data);
 };
 
-export const reserveNumbers = (numberValues: number[]): void => {
-  const data = getRaffleData();
+export const reserveNumbers = async (numberValues: number[]): Promise<void> => {
+  const data = await getRaffleData();
   numberValues.forEach((num) => {
     const numberIndex = data.numbers.findIndex((n) => n.number === num);
     if (numberIndex !== -1 && data.numbers[numberIndex].status === 'available') {
       data.numbers[numberIndex].status = 'reserved';
     }
   });
-  saveRaffleData(data);
+  await saveRaffleData(data);
 };
 
-export const unreserveNumbers = (numberValues: number[]): void => {
-  const data = getRaffleData();
+export const unreserveNumbers = async (numberValues: number[]): Promise<void> => {
+  const data = await getRaffleData();
   numberValues.forEach((num) => {
     const numberIndex = data.numbers.findIndex((n) => n.number === num);
     if (numberIndex !== -1 && data.numbers[numberIndex].status === 'reserved') {
       data.numbers[numberIndex].status = 'available';
     }
   });
-  saveRaffleData(data);
+  await saveRaffleData(data);
 };
 
 export const verifyAdminPassword = (password: string): boolean => {
   return password === ADMIN_PASSWORD;
 };
 
-export const createPendingPurchase = (
+export const createPendingPurchase = async (
   numbers: number[],
   buyerName: string,
   buyerPhone: string,
   ticketPrice: number
-): string => {
-  const data = getRaffleData();
+): Promise<string> => {
+  const data = await getRaffleData();
   const purchaseId = crypto.randomUUID();
   
   const purchase: PendingPurchase = {
@@ -132,12 +152,12 @@ export const createPendingPurchase = (
   });
 
   data.pendingPurchases.push(purchase);
-  saveRaffleData(data);
+  await saveRaffleData(data);
   return purchaseId;
 };
 
-export const approvePurchase = (purchaseId: string): void => {
-  const data = getRaffleData();
+export const approvePurchase = async (purchaseId: string): Promise<void> => {
+  const data = await getRaffleData();
   const purchase = data.pendingPurchases.find((p) => p.id === purchaseId);
   
   if (!purchase) return;
@@ -158,11 +178,11 @@ export const approvePurchase = (purchaseId: string): void => {
 
   // Remover da lista de pendentes
   data.pendingPurchases = data.pendingPurchases.filter((p) => p.id !== purchaseId);
-  saveRaffleData(data);
+  await saveRaffleData(data);
 };
 
-export const rejectPurchase = (purchaseId: string): void => {
-  const data = getRaffleData();
+export const rejectPurchase = async (purchaseId: string): Promise<void> => {
+  const data = await getRaffleData();
   const purchase = data.pendingPurchases.find((p) => p.id === purchaseId);
   
   if (!purchase) return;
@@ -177,16 +197,22 @@ export const rejectPurchase = (purchaseId: string): void => {
 
   // Remover da lista de pendentes
   data.pendingPurchases = data.pendingPurchases.filter((p) => p.id !== purchaseId);
-  saveRaffleData(data);
+  await saveRaffleData(data);
 };
 
-export const resetRaffleData = (): void => {
+export const resetRaffleData = async (): Promise<void> => {
   const initialData = initializeRaffleData();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(initialData));
+  
+  try {
+    await SupabaseStorage.saveRaffleData(initialData);
+  } catch (error) {
+    console.warn('Failed to reset data in Supabase:', error);
+  }
 };
 
-export const performDraw = (): void => {
-  const data = getRaffleData();
+export const performDraw = async (): Promise<void> => {
+  const data = await getRaffleData();
   const soldNumbers = data.numbers.filter((n) => n.status === 'sold').map((n) => n.number);
   
   if (soldNumbers.length < 3) {
@@ -203,5 +229,16 @@ export const performDraw = (): void => {
     drawnAt: new Date().toISOString(),
   };
 
-  saveRaffleData(data);
+  await saveRaffleData(data);
+};
+
+// Migration function to move data from localStorage to Supabase
+export const migrateToSupabase = async (): Promise<void> => {
+  try {
+    await SupabaseStorage.migrateFromLocalStorage();
+    console.log('Migration to Supabase completed successfully!');
+  } catch (error) {
+    console.error('Migration failed:', error);
+    throw error;
+  }
 };

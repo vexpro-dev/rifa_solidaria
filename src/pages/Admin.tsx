@@ -27,9 +27,18 @@ const Admin = () => {
     }
   }, [authenticated]);
 
-  const loadData = () => {
-    const data = getRaffleData();
-    setRaffleData(data);
+  const loadData = async () => {
+    try {
+      const data = await getRaffleData();
+      setRaffleData(data);
+    } catch (error) {
+      console.error('Erro ao carregar dados da rifa:', error);
+      toast({
+        title: 'Erro ao carregar dados',
+        description: 'Não foi possível carregar os dados da rifa.',
+        variant: 'destructive',
+      });
+    }
   };
 
   const handleLogin = (e: React.FormEvent) => {
@@ -52,7 +61,7 @@ const Admin = () => {
     setMarkSoldDialogOpen(true);
   };
 
-  const confirmMarkAsSold = () => {
+  const confirmMarkAsSold = async () => {
     if (!selectedNumber || !buyerName || !buyerPhone) {
       toast({
         title: 'Preencha todos os campos',
@@ -61,25 +70,43 @@ const Admin = () => {
       return;
     }
 
-    markNumberAsSold(selectedNumber.number, buyerName, buyerPhone);
-    toast({
-      title: 'Número marcado como vendido!',
-    });
-    
-    setBuyerName('');
-    setBuyerPhone('');
-    setMarkSoldDialogOpen(false);
-    setSelectedNumber(null);
-    loadData();
+    try {
+      await markNumberAsSold(selectedNumber.number, buyerName, buyerPhone);
+      toast({
+        title: 'Número marcado como vendido!',
+      });
+      
+      setBuyerName('');
+      setBuyerPhone('');
+      setMarkSoldDialogOpen(false);
+      setSelectedNumber(null);
+      await loadData();
+    } catch (error) {
+      console.error('Erro ao marcar número como vendido:', error);
+      toast({
+        title: 'Erro ao marcar número',
+        description: 'Não foi possível marcar o número como vendido.',
+        variant: 'destructive',
+      });
+    }
   };
 
-  const handleReset = () => {
+  const handleReset = async () => {
     if (window.confirm('Tem certeza que deseja resetar TODOS os dados da rifa? Esta ação não pode ser desfeita!')) {
-      resetRaffleData();
-      loadData();
-      toast({
-        title: 'Dados resetados com sucesso',
-      });
+      try {
+        await resetRaffleData();
+        await loadData();
+        toast({
+          title: 'Dados resetados com sucesso',
+        });
+      } catch (error) {
+        console.error('Erro ao resetar dados:', error);
+        toast({
+          title: 'Erro ao resetar dados',
+          description: 'Não foi possível resetar os dados da rifa.',
+          variant: 'destructive',
+        });
+      }
     }
   };
 
@@ -135,36 +162,55 @@ const Admin = () => {
   const totalRevenue = soldNumbers.length * raffleData.ticketPrice;
   const pendingRevenue = raffleData.pendingPurchases.reduce((sum, p) => sum + p.totalAmount, 0);
 
-  const handleApprovePurchase = (purchaseId: string) => {
-    approvePurchase(purchaseId);
-    toast({
-      title: 'Compra aprovada!',
-      description: 'Os números foram marcados como vendidos.',
-    });
-    loadData();
-  };
-
-  const handleRejectPurchase = (purchaseId: string) => {
-    if (window.confirm('Tem certeza que deseja rejeitar esta compra? Os números serão liberados.')) {
-      rejectPurchase(purchaseId);
+  const handleApprovePurchase = async (purchaseId: string) => {
+    try {
+      await approvePurchase(purchaseId);
       toast({
-        title: 'Compra rejeitada',
-        description: 'Os números foram liberados.',
+        title: 'Compra aprovada!',
+        description: 'Os números foram marcados como vendidos.',
       });
-      loadData();
+      await loadData();
+    } catch (error) {
+      console.error('Erro ao aprovar compra:', error);
+      toast({
+        title: 'Erro ao aprovar compra',
+        description: 'Não foi possível aprovar a compra.',
+        variant: 'destructive',
+      });
     }
   };
 
-  const handlePerformDraw = () => {
+  const handleRejectPurchase = async (purchaseId: string) => {
+    if (window.confirm('Tem certeza que deseja rejeitar esta compra? Os números serão liberados.')) {
+      try {
+        await rejectPurchase(purchaseId);
+        toast({
+          title: 'Compra rejeitada',
+          description: 'Os números foram liberados.',
+        });
+        await loadData();
+      } catch (error) {
+        console.error('Erro ao rejeitar compra:', error);
+        toast({
+          title: 'Erro ao rejeitar compra',
+          description: 'Não foi possível rejeitar a compra.',
+          variant: 'destructive',
+        });
+      }
+    }
+  };
+
+  const handlePerformDraw = async () => {
     if (window.confirm('Tem certeza que deseja realizar o sorteio? Esta ação não pode ser desfeita!')) {
       try {
-        performDraw();
+        await performDraw();
         toast({
           title: 'Sorteio realizado!',
           description: 'Os vencedores foram sorteados com sucesso.',
         });
-        loadData();
+        await loadData();
       } catch (error) {
+        console.error('Erro ao realizar sorteio:', error);
         toast({
           title: 'Erro ao realizar sorteio',
           description: error instanceof Error ? error.message : 'Erro desconhecido',
@@ -174,14 +220,23 @@ const Admin = () => {
     }
   };
 
-  const handleUnmarkSale = (numbers: number[], buyerName: string) => {
+  const handleUnmarkSale = async (numbers: number[], buyerName: string) => {
     if (window.confirm(`Tem certeza que deseja desconfirmar a venda de ${buyerName}? Os números serão liberados.`)) {
-      unmarkNumberAsSold(numbers);
-      toast({
-        title: 'Venda desconfirmada',
-        description: 'Os números foram liberados novamente.',
-      });
-      loadData();
+      try {
+        await unmarkNumberAsSold(numbers);
+        toast({
+          title: 'Venda desconfirmada',
+          description: 'Os números foram liberados novamente.',
+        });
+        await loadData();
+      } catch (error) {
+        console.error('Erro ao desmarcar venda:', error);
+        toast({
+          title: 'Erro ao desmarcar venda',
+          description: 'Não foi possível desmarcar a venda.',
+          variant: 'destructive',
+        });
+      }
     }
   };
 
@@ -199,93 +254,82 @@ const Admin = () => {
             )}
             <Button variant="outline" onClick={() => navigate('/')}>
               <Home className="w-4 h-4 mr-2" />
-              Ver Rifa
+              Voltar para a Rifa
             </Button>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <Card>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <CheckCircle className="w-5 h-5 text-primary" />
-                Vendidos
-              </CardTitle>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">Números Vendidos</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-4xl font-bold text-primary">{soldNumbers.length}</p>
-              <p className="text-sm text-muted-foreground">de {raffleData.totalNumbers}</p>
+              <div className="text-2xl font-bold text-primary">{soldNumbers.length}</div>
+              <p className="text-xs text-muted-foreground">de {raffleData.totalNumbers} números</p>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Clock className="w-5 h-5 text-amber-500" />
-                Reservados
-              </CardTitle>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">Números Disponíveis</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-4xl font-bold text-amber-500">{reservedNumbers.length}</p>
-              <p className="text-sm text-muted-foreground">{raffleData.pendingPurchases.length} compras pendentes</p>
+              <div className="text-2xl font-bold text-green-600">{availableNumbers.length}</div>
+              <p className="text-xs text-muted-foreground">números livres</p>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Disponíveis</CardTitle>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">Números Reservados</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-4xl font-bold text-accent">{availableNumbers.length}</p>
+              <div className="text-2xl font-bold text-yellow-600">{reservedNumbers.length}</div>
+              <p className="text-xs text-muted-foreground">aguardando pagamento</p>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Arrecadação</CardTitle>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">Receita Total</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold text-primary">R$ {totalRevenue.toFixed(2)}</p>
-              {pendingRevenue > 0 && (
-                <p className="text-sm text-amber-600">+ R$ {pendingRevenue.toFixed(2)} pendente</p>
-              )}
+              <div className="text-2xl font-bold text-green-600">
+                R$ {totalRevenue.toFixed(2)}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                + R$ {pendingRevenue.toFixed(2)} pendente
+              </p>
             </CardContent>
           </Card>
         </div>
 
         {raffleData.pendingPurchases.length > 0 && (
-          <Card className="mb-8 border-amber-200 bg-amber-50/50">
+          <Card className="mb-8">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Clock className="w-5 h-5" />
-                Compras Pendentes de Confirmação
+                Compras Pendentes ({raffleData.pendingPurchases.length})
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
                 {raffleData.pendingPurchases.map((purchase) => (
-                  <div key={purchase.id} className="bg-background p-4 rounded-lg border shadow-sm">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div key={purchase.id} className="border rounded-lg p-4">
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                       <div className="flex-1">
-                        <div className="flex items-start gap-3">
-                          <div className="flex-1">
-                            <h4 className="font-semibold text-lg">{purchase.buyerName}</h4>
-                            <p className="text-sm text-muted-foreground">{purchase.buyerPhone}</p>
-                            <div className="flex flex-wrap gap-2 mt-2">
-                              {purchase.numbers.map((num) => (
-                                <span key={num} className="bg-amber-100 text-amber-900 px-2 py-1 rounded text-xs font-semibold">
-                                  {String(num).padStart(3, '0')}
-                                </span>
-                              ))}
-                            </div>
-                            <p className="text-sm mt-2">
-                              <span className="font-semibold">Total: R$ {purchase.totalAmount.toFixed(2)}</span>
-                              <span className="text-muted-foreground ml-2">
-                                • {new Date(purchase.createdAt).toLocaleString('pt-BR')}
-                              </span>
-                            </p>
-                          </div>
-                        </div>
+                        <h3 className="font-semibold">{purchase.buyerName}</h3>
+                        <p className="text-sm text-muted-foreground">{purchase.buyerPhone}</p>
+                        <p className="text-sm">
+                          Números: {purchase.numbers.map(n => String(n).padStart(3, '0')).join(', ')}
+                        </p>
+                        <p className="text-sm font-medium">
+                          Total: R$ {purchase.totalAmount.toFixed(2)}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(purchase.createdAt).toLocaleString('pt-BR')}
+                        </p>
                       </div>
                       <div className="flex gap-2">
                         <Button
@@ -325,162 +369,160 @@ const Admin = () => {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="bg-amber-100 dark:bg-amber-900/20 p-6 rounded-lg text-center border-2 border-amber-400">
                   <Trophy className="w-8 h-8 text-amber-600 mx-auto mb-2" />
-                  <h3 className="text-lg font-bold mb-2">1º Lugar</h3>
-                  <p className="text-4xl font-bold text-amber-600">
+                  <h3 className="font-bold text-lg text-amber-800 dark:text-amber-200">1º Lugar</h3>
+                  <p className="text-2xl font-bold text-amber-900 dark:text-amber-100">
                     {String(raffleData.drawResult.firstPlace).padStart(3, '0')}
                   </p>
-                  <p className="text-sm mt-2 text-muted-foreground">R$ {raffleData.prizeFirst.toFixed(2)}</p>
+                  <p className="text-sm text-amber-700 dark:text-amber-300">{raffleData.prizeFirst}</p>
                 </div>
                 <div className="bg-gray-100 dark:bg-gray-800 p-6 rounded-lg text-center border-2 border-gray-400">
                   <Trophy className="w-8 h-8 text-gray-600 mx-auto mb-2" />
-                  <h3 className="text-lg font-bold mb-2">2º Lugar</h3>
-                  <p className="text-4xl font-bold text-gray-600">
+                  <h3 className="font-bold text-lg text-gray-800 dark:text-gray-200">2º Lugar</h3>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
                     {String(raffleData.drawResult.secondPlace).padStart(3, '0')}
                   </p>
-                  <p className="text-sm mt-2 text-muted-foreground">R$ {raffleData.prizeSecond.toFixed(2)}</p>
+                  <p className="text-sm text-gray-700 dark:text-gray-300">{raffleData.prizeSecond}</p>
                 </div>
                 <div className="bg-orange-100 dark:bg-orange-900/20 p-6 rounded-lg text-center border-2 border-orange-400">
                   <Trophy className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-                  <h3 className="text-lg font-bold mb-2">3º Lugar</h3>
-                  <p className="text-4xl font-bold text-orange-600">
+                  <h3 className="font-bold text-lg text-orange-800 dark:text-orange-200">3º Lugar</h3>
+                  <p className="text-2xl font-bold text-orange-900 dark:text-orange-100">
                     {String(raffleData.drawResult.thirdPlace).padStart(3, '0')}
                   </p>
-                  <p className="text-sm mt-2 text-muted-foreground">R$ {raffleData.prizeThird.toFixed(2)}</p>
+                  <p className="text-sm text-orange-700 dark:text-orange-300">{raffleData.prizeThird}</p>
                 </div>
               </div>
-              <p className="text-center text-sm text-muted-foreground mt-4">
-                Sorteio realizado em {new Date(raffleData.drawResult.drawnAt).toLocaleString('pt-BR')}
-              </p>
             </CardContent>
           </Card>
         )}
 
-        <Card className="mt-6">
+        <Card className="mb-8">
           <CardHeader>
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-              <CardTitle>Lista de Vendas</CardTitle>
-              {!raffleData.drawResult && soldNumbers.length === raffleData.totalNumbers && (
-                <Button onClick={handlePerformDraw} className="bg-primary hover:bg-primary/90">
-                  <Trophy className="w-4 h-4 mr-2" />
-                  Realizar Sorteio
-                </Button>
-              )}
-            </div>
+            <CardTitle>Números Vendidos ({soldNumbers.length})</CardTitle>
           </CardHeader>
           <CardContent>
-            {soldNumbers.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b">
-                      <th className="text-left p-2">Números</th>
-                      <th className="text-left p-2">Nome</th>
-                      <th className="text-left p-2">Telefone</th>
-                      <th className="text-left p-2">Data</th>
-                      {!raffleData.drawResult && <th className="text-left p-2">Ações</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {Object.values(
-                      soldNumbers.reduce((acc, num) => {
-                        const key = `${num.buyerName}-${num.buyerPhone}`;
-                        if (!acc[key]) {
-                          acc[key] = {
-                            ...num,
-                            numbers: [num.number],
-                          };
-                        } else {
-                          acc[key].numbers.push(num.number);
-                        }
-                        return acc;
-                      }, {} as Record<string, RaffleNumber & { numbers: number[] }>)
-                    ).map((sale, index) => (
-                      <tr key={index} className="border-b hover:bg-muted/50">
-                        <td className="p-2">
-                          <div className="flex flex-wrap gap-1">
-                            {sale.numbers.map((num) => (
-                              <span key={num} className="bg-primary/10 text-primary px-2 py-1 rounded text-xs font-semibold">
-                                {String(num).padStart(3, '0')}
-                              </span>
-                            ))}
-                          </div>
-                        </td>
-                        <td className="p-2">{sale.buyerName}</td>
-                        <td className="p-2">{sale.buyerPhone}</td>
-                        <td className="p-2">
-                          {sale.soldAt ? new Date(sale.soldAt).toLocaleDateString('pt-BR') : '-'}
-                        </td>
-                        {!raffleData.drawResult && (
-                          <td className="p-2">
-                            <Button
-                              onClick={() => handleUnmarkSale(sale.numbers, sale.buyerName || '')}
-                              variant="ghost"
-                              size="sm"
-                              className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </td>
-                        )}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+            {soldNumbers.length === 0 ? (
+              <p className="text-muted-foreground">Nenhum número vendido ainda.</p>
             ) : (
-              <p className="text-center text-muted-foreground py-8">Nenhuma venda confirmada ainda.</p>
+              <div className="space-y-2">
+                {Object.entries(
+                  soldNumbers.reduce((acc, num) => {
+                    const key = `${num.buyerName}-${num.buyerPhone}`;
+                    if (!acc[key]) {
+                      acc[key] = {
+                        buyerName: num.buyerName!,
+                        buyerPhone: num.buyerPhone!,
+                        numbers: [],
+                      };
+                    }
+                    acc[key].numbers.push(num.number);
+                    return acc;
+                  }, {} as Record<string, { buyerName: string; buyerPhone: string; numbers: number[] }>)
+                ).map(([key, sale]) => (
+                  <div key={key} className="flex justify-between items-center p-3 border rounded-lg">
+                    <div>
+                      <p className="font-medium">{sale.buyerName}</p>
+                      <p className="text-sm text-muted-foreground">{sale.buyerPhone}</p>
+                      <p className="text-sm">
+                        Números: {sale.numbers.map(n => String(n).padStart(3, '0')).join(', ')}
+                      </p>
+                      <p className="text-sm font-medium">
+                        Total: R$ {(sale.numbers.length * raffleData.ticketPrice).toFixed(2)}
+                      </p>
+                    </div>
+                    <Button
+                      onClick={() => handleUnmarkSale(sale.numbers, sale.buyerName)}
+                      variant="outline"
+                      size="sm"
+                    >
+                      <Trash2 className="w-4 h-4 mr-1" />
+                      Desconfirmar
+                    </Button>
+                  </div>
+                ))}
+              </div>
             )}
           </CardContent>
         </Card>
-      </div>
 
-      <Dialog open={markSoldDialogOpen} onOpenChange={setMarkSoldDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              Marcar Número {selectedNumber ? String(selectedNumber.number).padStart(3, '0') : ''} como Vendido
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label htmlFor="buyer-name">Nome do Comprador *</Label>
-              <Input
-                id="buyer-name"
-                value={buyerName}
-                onChange={(e) => setBuyerName(e.target.value)}
-                placeholder="Nome completo"
-              />
+        <Card>
+          <CardHeader>
+            <CardTitle>Todos os Números</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-10 sm:grid-cols-15 md:grid-cols-20 gap-2 mb-6">
+              {raffleData.numbers.map((num) => (
+                <button
+                  key={num.number}
+                  onClick={() => num.status === 'available' && handleMarkAsSold(num)}
+                  disabled={num.status !== 'available'}
+                  className={`
+                    aspect-square rounded text-xs font-semibold transition-all
+                    ${num.status === 'sold' ? 'bg-destructive text-destructive-foreground cursor-not-allowed' : ''}
+                    ${num.status === 'reserved' ? 'bg-warning text-warning-foreground cursor-not-allowed' : ''}
+                    ${num.status === 'available' ? 'bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer' : ''}
+                  `}
+                >
+                  {String(num.number).padStart(3, '0')}
+                </button>
+              ))}
             </div>
-            <div>
-              <Label htmlFor="buyer-phone">Telefone *</Label>
-              <Input
-                id="buyer-phone"
-                value={buyerPhone}
-                onChange={(e) => setBuyerPhone(e.target.value)}
-                placeholder="(00) 00000-0000"
-              />
+
+            {!raffleData.drawResult && soldNumbers.length >= 3 && (
+              <div className="text-center">
+                <Button onClick={handlePerformDraw} size="lg" className="bg-primary hover:bg-primary/90">
+                  <Trophy className="w-5 h-5 mr-2" />
+                  Realizar Sorteio
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Dialog open={markSoldDialogOpen} onOpenChange={setMarkSoldDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>
+                Marcar Número {selectedNumber?.number.toString().padStart(3, '0')} como Vendido
+              </DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="buyerName">Nome do Comprador</Label>
+                <Input
+                  id="buyerName"
+                  value={buyerName}
+                  onChange={(e) => setBuyerName(e.target.value)}
+                  placeholder="Digite o nome completo"
+                />
+              </div>
+              <div>
+                <Label htmlFor="buyerPhone">Telefone</Label>
+                <Input
+                  id="buyerPhone"
+                  value={buyerPhone}
+                  onChange={(e) => setBuyerPhone(e.target.value)}
+                  placeholder="(00) 00000-0000"
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button onClick={confirmMarkAsSold} className="flex-1">
+                  <CheckCircle className="w-4 h-4 mr-2" />
+                  Confirmar Venda
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setMarkSoldDialogOpen(false)}
+                  className="flex-1"
+                >
+                  <XCircle className="w-4 h-4 mr-2" />
+                  Cancelar
+                </Button>
+              </div>
             </div>
-            <div className="flex gap-2">
-              <Button onClick={confirmMarkAsSold} className="flex-1">
-                <Check className="w-4 h-4 mr-2" />
-                Confirmar
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setMarkSoldDialogOpen(false);
-                  setBuyerName('');
-                  setBuyerPhone('');
-                }}
-                className="flex-1"
-              >
-                <X className="w-4 h-4 mr-2" />
-                Cancelar
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+          </DialogContent>
+        </Dialog>
+      </div>
     </div>
   );
 };

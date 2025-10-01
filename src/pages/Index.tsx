@@ -22,9 +22,18 @@ const Index = () => {
     loadRaffleData();
   }, []);
 
-  const loadRaffleData = () => {
-    const data = getRaffleData();
-    setRaffleData(data);
+  const loadRaffleData = async () => {
+    try {
+      const data = await getRaffleData();
+      setRaffleData(data);
+    } catch (error) {
+      console.error('Erro ao carregar dados da rifa:', error);
+      toast({
+        title: 'Erro ao carregar dados',
+        description: 'Não foi possível carregar os dados da rifa.',
+        variant: 'destructive',
+      });
+    }
   };
 
   const handleNumberSelect = (number: number) => {
@@ -46,24 +55,33 @@ const Index = () => {
     setCheckoutOpen(true);
   };
 
-  const handleConfirmPurchase = (name: string, phone: string) => {
+  const handleConfirmPurchase = async (name: string, phone: string) => {
     if (!raffleData) return;
     
-    createPendingPurchase(
-      selectedNumbers,
-      name,
-      phone,
-      raffleData.ticketPrice
-    );
-    
-    toast({
-      title: 'Compra registrada!',
-      description: 'Seus números foram reservados. Aguarde a confirmação do pagamento.',
-    });
-    
-    setSelectedNumbers([]);
-    setCheckoutOpen(false);
-    loadRaffleData();
+    try {
+      await createPendingPurchase(
+        selectedNumbers,
+        name,
+        phone,
+        raffleData.ticketPrice
+      );
+      
+      toast({
+        title: 'Compra registrada!',
+        description: 'Seus números foram reservados. Aguarde a confirmação do pagamento.',
+      });
+      
+      setSelectedNumbers([]);
+      setCheckoutOpen(false);
+      await loadRaffleData();
+    } catch (error) {
+      console.error('Erro ao criar compra pendente:', error);
+      toast({
+        title: 'Erro ao registrar compra',
+        description: 'Não foi possível registrar sua compra. Tente novamente.',
+        variant: 'destructive',
+      });
+    }
   };
 
   if (!raffleData) {
