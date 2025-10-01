@@ -33,6 +33,9 @@ All colors MUST be HSL.
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
+    
+    --warning: 45 95% 55%;
+    --warning-foreground: 0 0% 100%;
 
     --border: 330 40% 90%;
     --input: 330 40% 95%;
@@ -72,6 +75,9 @@ All colors MUST be HSL.
 
     --destructive: 0 62% 45%;
     --destructive-foreground: 0 0% 100%;
+    
+    --warning: 45 90% 50%;
+    --warning-foreground: 0 0% 100%;
 
     --border: 330 25% 25%;
     --input: 330 25% 22%;
