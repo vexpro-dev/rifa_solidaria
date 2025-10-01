@@ -3,7 +3,6 @@ export interface RaffleNumber {
   status: 'available' | 'sold' | 'reserved';
   buyerName?: string;
   buyerPhone?: string;
-  buyerEmail?: string;
   soldAt?: string;
 }
 
@@ -12,7 +11,6 @@ export interface PendingPurchase {
   numbers: number[];
   buyerName: string;
   buyerPhone: string;
-  buyerEmail: string;
   createdAt: string;
   totalAmount: number;
 }

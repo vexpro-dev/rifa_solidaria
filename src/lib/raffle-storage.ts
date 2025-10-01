@@ -1,7 +1,7 @@
 import { RaffleData, RaffleNumber, PendingPurchase } from '@/types/raffle';
 
 const STORAGE_KEY = 'raffle_data';
-const ADMIN_PASSWORD = 'admin123'; // Senha simples para o painel admin
+const ADMIN_PASSWORD = 'leo123456';
 
 const initializeRaffleData = (): RaffleData => {
   const numbers: RaffleNumber[] = [];
@@ -48,8 +48,7 @@ export const saveRaffleData = (data: RaffleData): void => {
 export const markNumberAsSold = (
   numberValue: number,
   buyerName: string,
-  buyerPhone: string,
-  buyerEmail: string
+  buyerPhone: string
 ): void => {
   const data = getRaffleData();
   const numberIndex = data.numbers.findIndex((n) => n.number === numberValue);
@@ -60,7 +59,6 @@ export const markNumberAsSold = (
       status: 'sold',
       buyerName,
       buyerPhone,
-      buyerEmail,
       soldAt: new Date().toISOString(),
     };
     saveRaffleData(data);
@@ -111,7 +109,6 @@ export const createPendingPurchase = (
   numbers: number[],
   buyerName: string,
   buyerPhone: string,
-  buyerEmail: string,
   ticketPrice: number
 ): string => {
   const data = getRaffleData();
@@ -122,7 +119,6 @@ export const createPendingPurchase = (
     numbers,
     buyerName,
     buyerPhone,
-    buyerEmail,
     createdAt: new Date().toISOString(),
     totalAmount: numbers.length * ticketPrice,
   };
@@ -155,7 +151,6 @@ export const approvePurchase = (purchaseId: string): void => {
         status: 'sold',
         buyerName: purchase.buyerName,
         buyerPhone: purchase.buyerPhone,
-        buyerEmail: purchase.buyerEmail,
         soldAt: new Date().toISOString(),
       };
     }

@@ -18,7 +18,6 @@ const Admin = () => {
   const [markSoldDialogOpen, setMarkSoldDialogOpen] = useState(false);
   const [buyerName, setBuyerName] = useState('');
   const [buyerPhone, setBuyerPhone] = useState('');
-  const [buyerEmail, setBuyerEmail] = useState('');
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -54,7 +53,7 @@ const Admin = () => {
   };
 
   const confirmMarkAsSold = () => {
-    if (!selectedNumber || !buyerName || !buyerPhone || !buyerEmail) {
+    if (!selectedNumber || !buyerName || !buyerPhone) {
       toast({
         title: 'Preencha todos os campos',
         variant: 'destructive',
@@ -62,14 +61,13 @@ const Admin = () => {
       return;
     }
 
-    markNumberAsSold(selectedNumber.number, buyerName, buyerPhone, buyerEmail);
+    markNumberAsSold(selectedNumber.number, buyerName, buyerPhone);
     toast({
       title: 'Número marcado como vendido!',
     });
     
     setBuyerName('');
     setBuyerPhone('');
-    setBuyerEmail('');
     setMarkSoldDialogOpen(false);
     setSelectedNumber(null);
     loadData();
@@ -120,9 +118,6 @@ const Admin = () => {
                 <Home className="w-4 h-4 mr-2" />
                 Voltar para a Rifa
               </Button>
-              <p className="text-xs text-muted-foreground text-center">
-                Senha padrão: admin123
-              </p>
             </form>
           </CardContent>
         </Card>
@@ -276,7 +271,6 @@ const Admin = () => {
                           <div className="flex-1">
                             <h4 className="font-semibold text-lg">{purchase.buyerName}</h4>
                             <p className="text-sm text-muted-foreground">{purchase.buyerPhone}</p>
-                            <p className="text-sm text-muted-foreground">{purchase.buyerEmail}</p>
                             <div className="flex flex-wrap gap-2 mt-2">
                               {purchase.numbers.map((num) => (
                                 <span key={num} className="bg-amber-100 text-amber-900 px-2 py-1 rounded text-xs font-semibold">
@@ -382,7 +376,6 @@ const Admin = () => {
                       <th className="text-left p-2">Números</th>
                       <th className="text-left p-2">Nome</th>
                       <th className="text-left p-2">Telefone</th>
-                      <th className="text-left p-2">Email</th>
                       <th className="text-left p-2">Data</th>
                       {!raffleData.drawResult && <th className="text-left p-2">Ações</th>}
                     </tr>
@@ -390,7 +383,7 @@ const Admin = () => {
                   <tbody>
                     {Object.values(
                       soldNumbers.reduce((acc, num) => {
-                        const key = `${num.buyerName}-${num.buyerPhone}-${num.buyerEmail}`;
+                        const key = `${num.buyerName}-${num.buyerPhone}`;
                         if (!acc[key]) {
                           acc[key] = {
                             ...num,
@@ -414,7 +407,6 @@ const Admin = () => {
                         </td>
                         <td className="p-2">{sale.buyerName}</td>
                         <td className="p-2">{sale.buyerPhone}</td>
-                        <td className="p-2">{sale.buyerEmail}</td>
                         <td className="p-2">
                           {sale.soldAt ? new Date(sale.soldAt).toLocaleDateString('pt-BR') : '-'}
                         </td>
@@ -468,16 +460,6 @@ const Admin = () => {
                 placeholder="(00) 00000-0000"
               />
             </div>
-            <div>
-              <Label htmlFor="buyer-email">Email *</Label>
-              <Input
-                id="buyer-email"
-                type="email"
-                value={buyerEmail}
-                onChange={(e) => setBuyerEmail(e.target.value)}
-                placeholder="email@exemplo.com"
-              />
-            </div>
             <div className="flex gap-2">
               <Button onClick={confirmMarkAsSold} className="flex-1">
                 <Check className="w-4 h-4 mr-2" />
@@ -489,7 +471,6 @@ const Admin = () => {
                   setMarkSoldDialogOpen(false);
                   setBuyerName('');
                   setBuyerPhone('');
-                  setBuyerEmail('');
                 }}
                 className="flex-1"
               >

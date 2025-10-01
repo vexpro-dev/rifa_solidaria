@@ -46,14 +46,13 @@ const Index = () => {
     setCheckoutOpen(true);
   };
 
-  const handleConfirmPurchase = (name: string, phone: string, email: string) => {
+  const handleConfirmPurchase = (name: string, phone: string) => {
     if (!raffleData) return;
     
     createPendingPurchase(
       selectedNumbers,
       name,
       phone,
-      email,
       raffleData.ticketPrice
     );
     

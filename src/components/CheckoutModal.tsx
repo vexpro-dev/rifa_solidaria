@@ -14,7 +14,7 @@ interface CheckoutModalProps {
   pixKey: string;
   pixName: string;
   whatsappNumber: string;
-  onConfirm: (name: string, phone: string, email: string) => void;
+  onConfirm: (name: string, phone: string) => void;
 }
 
 export const CheckoutModal = ({
@@ -29,7 +29,6 @@ export const CheckoutModal = ({
 }: CheckoutModalProps) => {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
   const [copied, setCopied] = useState(false);
   const { toast } = useToast();
 
@@ -46,20 +45,20 @@ export const CheckoutModal = ({
   };
 
   const handleWhatsApp = () => {
-    const message = `Olá! Realizei o pagamento da Rifa Solidária.\n\nNúmeros: ${selectedNumbers.join(', ')}\nValor: R$ ${totalAmount.toFixed(2)}\nNome: ${name}\nTelefone: ${phone}\nEmail: ${email}\n\nSegue o comprovante em anexo.`;
+    const message = `Olá! Realizei o pagamento da Rifa Solidária.\n\nNúmeros: ${selectedNumbers.join(', ')}\nValor: R$ ${totalAmount.toFixed(2)}\nNome: ${name}\nTelefone: ${phone}\n\nSegue o comprovante em anexo.`;
     window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`, '_blank');
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !phone || !email) {
+    if (!name || !phone) {
       toast({
         title: 'Preencha todos os campos',
         variant: 'destructive',
       });
       return;
     }
-    onConfirm(name, phone, email);
+    onConfirm(name, phone);
   };
 
   return (
@@ -103,18 +102,6 @@ export const CheckoutModal = ({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="(00) 00000-0000"
-                required
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="email">E-mail *</Label>
-              <Input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="seu@email.com"
                 required
               />
             </div>
