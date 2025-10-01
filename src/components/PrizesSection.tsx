@@ -15,12 +15,13 @@ export const PrizesSection = ({ prizeFirst, prizeSecond, prizeThird }: PrizesSec
   ];
 
   return (
-    <section className="py-12 px-4 sm:px-6 lg:px-8 bg-background">
+    <section className="py-16 px-4 sm:px-6 lg:px-8 bg-background">
       <div className="container mx-auto max-w-6xl">
-        <h2 className="text-3xl font-bold text-center mb-8 flex items-center justify-center gap-2">
-          <Trophy className="w-8 h-8 text-accent" />
-          Prêmios
+        <h2 className="text-3xl font-bold text-center mb-3 flex items-center justify-center gap-2 text-primary">
+          <Trophy className="w-8 h-8 text-accent drop-shadow-lg" />
+          Prêmios Incríveis
         </h2>
+        <p className="text-center text-muted-foreground mb-8 font-light">Concorra e faça a diferença ✨</p>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {prizes.map((prize, index) => (
             <Card
