@@ -4,6 +4,7 @@ import { PrizesSection } from '@/components/PrizesSection';
 import { NumbersGrid } from '@/components/NumbersGrid';
 import { CheckoutModal } from '@/components/CheckoutModal';
 import { WhatsAppButton } from '@/components/WhatsAppButton';
+import { DrawResultSection } from '@/components/DrawResultSection';
 import { Button } from '@/components/ui/button';
 import { ShoppingCart, Lock } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -83,17 +84,29 @@ const Index = () => {
         </Link>
       </div>
 
-      <PrizesSection
-        prizeFirst={raffleData.prizeFirst}
-        prizeSecond={raffleData.prizeSecond}
-        prizeThird={raffleData.prizeThird}
-      />
+      {raffleData.drawResult ? (
+        <DrawResultSection
+          drawResult={raffleData.drawResult}
+          numbers={raffleData.numbers}
+          prizeFirst={raffleData.prizeFirst}
+          prizeSecond={raffleData.prizeSecond}
+          prizeThird={raffleData.prizeThird}
+        />
+      ) : (
+        <>
+          <PrizesSection
+            prizeFirst={raffleData.prizeFirst}
+            prizeSecond={raffleData.prizeSecond}
+            prizeThird={raffleData.prizeThird}
+          />
 
-      <NumbersGrid
-        numbers={raffleData.numbers}
-        selectedNumbers={selectedNumbers}
-        onNumberSelect={handleNumberSelect}
-      />
+          <NumbersGrid
+            numbers={raffleData.numbers}
+            selectedNumbers={selectedNumbers}
+            onNumberSelect={handleNumberSelect}
+          />
+        </>
+      )}
 
       {selectedNumbers.length > 0 && (
         <div className="fixed bottom-6 left-6 right-6 md:left-auto md:right-24 md:w-auto z-40 animate-slide-up">

@@ -185,10 +185,12 @@ const Admin = () => {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
           <h1 className="text-3xl font-bold">Painel Administrativo</h1>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={handleReset}>
-              <RefreshCw className="w-4 h-4 mr-2" />
-              Resetar Dados
-            </Button>
+            {raffleData.drawResult && (
+              <Button variant="outline" onClick={handleReset}>
+                <RefreshCw className="w-4 h-4 mr-2" />
+                Resetar Dados
+              </Button>
+            )}
             <Button variant="outline" onClick={() => navigate('/')}>
               <Home className="w-4 h-4 mr-2" />
               Ver Rifa
