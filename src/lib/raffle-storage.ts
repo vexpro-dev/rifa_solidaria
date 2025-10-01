@@ -1,4 +1,4 @@
-import { RaffleData, RaffleNumber } from '@/types/raffle';
+import { RaffleData, RaffleNumber, PendingPurchase } from '@/types/raffle';
 
 const STORAGE_KEY = 'raffle_data';
 const ADMIN_PASSWORD = 'admin123'; // Senha simples para o painel admin
@@ -14,6 +14,7 @@ const initializeRaffleData = (): RaffleData => {
 
   return {
     numbers,
+    pendingPurchases: [],
     pixKey: '(42) 99841-8858',
     pixName: 'Leonardo Bolner Pereira',
     whatsappNumber: '5542998418858',
@@ -32,7 +33,12 @@ export const getRaffleData = (): RaffleData => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(initialData));
     return initialData;
   }
-  return JSON.parse(stored);
+  const data = JSON.parse(stored);
+  // Garantir compatibilidade com dados antigos
+  if (!data.pendingPurchases) {
+    data.pendingPurchases = [];
+  }
+  return data;
 };
 
 export const saveRaffleData = (data: RaffleData): void => {
@@ -85,6 +91,84 @@ export const unreserveNumbers = (numberValues: number[]): void => {
 
 export const verifyAdminPassword = (password: string): boolean => {
   return password === ADMIN_PASSWORD;
+};
+
+export const createPendingPurchase = (
+  numbers: number[],
+  buyerName: string,
+  buyerPhone: string,
+  buyerEmail: string,
+  ticketPrice: number
+): string => {
+  const data = getRaffleData();
+  const purchaseId = crypto.randomUUID();
+  
+  const purchase: PendingPurchase = {
+    id: purchaseId,
+    numbers,
+    buyerName,
+    buyerPhone,
+    buyerEmail,
+    createdAt: new Date().toISOString(),
+    totalAmount: numbers.length * ticketPrice,
+  };
+
+  // Reservar os números
+  numbers.forEach((num) => {
+    const numberIndex = data.numbers.findIndex((n) => n.number === num);
+    if (numberIndex !== -1 && data.numbers[numberIndex].status === 'available') {
+      data.numbers[numberIndex].status = 'reserved';
+    }
+  });
+
+  data.pendingPurchases.push(purchase);
+  saveRaffleData(data);
+  return purchaseId;
+};
+
+export const approvePurchase = (purchaseId: string): void => {
+  const data = getRaffleData();
+  const purchase = data.pendingPurchases.find((p) => p.id === purchaseId);
+  
+  if (!purchase) return;
+
+  // Marcar números como vendidos
+  purchase.numbers.forEach((num) => {
+    const numberIndex = data.numbers.findIndex((n) => n.number === num);
+    if (numberIndex !== -1) {
+      data.numbers[numberIndex] = {
+        ...data.numbers[numberIndex],
+        status: 'sold',
+        buyerName: purchase.buyerName,
+        buyerPhone: purchase.buyerPhone,
+        buyerEmail: purchase.buyerEmail,
+        soldAt: new Date().toISOString(),
+      };
+    }
+  });
+
+  // Remover da lista de pendentes
+  data.pendingPurchases = data.pendingPurchases.filter((p) => p.id !== purchaseId);
+  saveRaffleData(data);
+};
+
+export const rejectPurchase = (purchaseId: string): void => {
+  const data = getRaffleData();
+  const purchase = data.pendingPurchases.find((p) => p.id === purchaseId);
+  
+  if (!purchase) return;
+
+  // Liberar os números reservados
+  purchase.numbers.forEach((num) => {
+    const numberIndex = data.numbers.findIndex((n) => n.number === num);
+    if (numberIndex !== -1 && data.numbers[numberIndex].status === 'reserved') {
+      data.numbers[numberIndex].status = 'available';
+    }
+  });
+
+  // Remover da lista de pendentes
+  data.pendingPurchases = data.pendingPurchases.filter((p) => p.id !== purchaseId);
+  saveRaffleData(data);
 };
 
 export const resetRaffleData = (): void => {

@@ -7,7 +7,7 @@ import { WhatsAppButton } from '@/components/WhatsAppButton';
 import { Button } from '@/components/ui/button';
 import { ShoppingCart, Lock } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { getRaffleData, reserveNumbers, unreserveNumbers, markNumberAsSold } from '@/lib/raffle-storage';
+import { getRaffleData, createPendingPurchase } from '@/lib/raffle-storage';
 import { RaffleData } from '@/types/raffle';
 import { Link } from 'react-router-dom';
 
@@ -21,15 +21,6 @@ const Index = () => {
     loadRaffleData();
   }, []);
 
-  useEffect(() => {
-    // Cleanup: unreserve numbers when component unmounts
-    return () => {
-      if (selectedNumbers.length > 0) {
-        unreserveNumbers(selectedNumbers);
-      }
-    };
-  }, [selectedNumbers]);
-
   const loadRaffleData = () => {
     const data = getRaffleData();
     setRaffleData(data);
@@ -38,10 +29,8 @@ const Index = () => {
   const handleNumberSelect = (number: number) => {
     if (selectedNumbers.includes(number)) {
       setSelectedNumbers(selectedNumbers.filter((n) => n !== number));
-      unreserveNumbers([number]);
     } else {
       setSelectedNumbers([...selectedNumbers, number]);
-      reserveNumbers([number]);
     }
   };
 
@@ -57,12 +46,24 @@ const Index = () => {
   };
 
   const handleConfirmPurchase = (name: string, phone: string, email: string) => {
-    // Note: In a real scenario, this would only be confirmed after payment validation by admin
+    if (!raffleData) return;
+    
+    createPendingPurchase(
+      selectedNumbers,
+      name,
+      phone,
+      email,
+      raffleData.ticketPrice
+    );
+    
     toast({
-      title: 'Dados confirmados!',
-      description: 'Agora realize o pagamento PIX e envie o comprovante pelo WhatsApp',
+      title: 'Compra registrada!',
+      description: 'Seus números foram reservados. Aguarde a confirmação do pagamento.',
     });
+    
+    setSelectedNumbers([]);
     setCheckoutOpen(false);
+    loadRaffleData();
   };
 
   if (!raffleData) {

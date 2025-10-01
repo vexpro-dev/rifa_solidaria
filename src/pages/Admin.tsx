@@ -5,8 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Lock, Home, Check, X, RefreshCw } from 'lucide-react';
-import { getRaffleData, markNumberAsSold, verifyAdminPassword, resetRaffleData } from '@/lib/raffle-storage';
+import { Lock, Home, Check, X, RefreshCw, Clock, CheckCircle, XCircle } from 'lucide-react';
+import { getRaffleData, markNumberAsSold, verifyAdminPassword, resetRaffleData, approvePurchase, rejectPurchase } from '@/lib/raffle-storage';
 import { RaffleData, RaffleNumber } from '@/types/raffle';
 import { useToast } from '@/hooks/use-toast';
 
@@ -136,7 +136,29 @@ const Admin = () => {
 
   const soldNumbers = raffleData.numbers.filter((n) => n.status === 'sold');
   const availableNumbers = raffleData.numbers.filter((n) => n.status === 'available');
+  const reservedNumbers = raffleData.numbers.filter((n) => n.status === 'reserved');
   const totalRevenue = soldNumbers.length * raffleData.ticketPrice;
+  const pendingRevenue = raffleData.pendingPurchases.reduce((sum, p) => sum + p.totalAmount, 0);
+
+  const handleApprovePurchase = (purchaseId: string) => {
+    approvePurchase(purchaseId);
+    toast({
+      title: 'Compra aprovada!',
+      description: 'Os números foram marcados como vendidos.',
+    });
+    loadData();
+  };
+
+  const handleRejectPurchase = (purchaseId: string) => {
+    if (window.confirm('Tem certeza que deseja rejeitar esta compra? Os números serão liberados.')) {
+      rejectPurchase(purchaseId);
+      toast({
+        title: 'Compra rejeitada',
+        description: 'Os números foram liberados.',
+      });
+      loadData();
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background p-4 sm:p-6 lg:p-8">
@@ -155,10 +177,13 @@ const Admin = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Números Vendidos</CardTitle>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <CheckCircle className="w-5 h-5 text-primary" />
+                Vendidos
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-4xl font-bold text-primary">{soldNumbers.length}</p>
@@ -168,7 +193,20 @@ const Admin = () => {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Números Disponíveis</CardTitle>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Clock className="w-5 h-5 text-amber-500" />
+                Reservados
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-4xl font-bold text-amber-500">{reservedNumbers.length}</p>
+              <p className="text-sm text-muted-foreground">{raffleData.pendingPurchases.length} compras pendentes</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Disponíveis</CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-4xl font-bold text-accent">{availableNumbers.length}</p>
@@ -180,10 +218,74 @@ const Admin = () => {
               <CardTitle className="text-lg">Arrecadação</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-4xl font-bold text-primary">R$ {totalRevenue.toFixed(2)}</p>
+              <p className="text-2xl font-bold text-primary">R$ {totalRevenue.toFixed(2)}</p>
+              {pendingRevenue > 0 && (
+                <p className="text-sm text-amber-600">+ R$ {pendingRevenue.toFixed(2)} pendente</p>
+              )}
             </CardContent>
           </Card>
         </div>
+
+        {raffleData.pendingPurchases.length > 0 && (
+          <Card className="mb-8 border-amber-200 bg-amber-50/50">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Clock className="w-5 h-5" />
+                Compras Pendentes de Confirmação
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {raffleData.pendingPurchases.map((purchase) => (
+                  <div key={purchase.id} className="bg-background p-4 rounded-lg border shadow-sm">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                      <div className="flex-1">
+                        <div className="flex items-start gap-3">
+                          <div className="flex-1">
+                            <h4 className="font-semibold text-lg">{purchase.buyerName}</h4>
+                            <p className="text-sm text-muted-foreground">{purchase.buyerPhone}</p>
+                            <p className="text-sm text-muted-foreground">{purchase.buyerEmail}</p>
+                            <div className="flex flex-wrap gap-2 mt-2">
+                              {purchase.numbers.map((num) => (
+                                <span key={num} className="bg-amber-100 text-amber-900 px-2 py-1 rounded text-xs font-semibold">
+                                  {String(num).padStart(3, '0')}
+                                </span>
+                              ))}
+                            </div>
+                            <p className="text-sm mt-2">
+                              <span className="font-semibold">Total: R$ {purchase.totalAmount.toFixed(2)}</span>
+                              <span className="text-muted-foreground ml-2">
+                                • {new Date(purchase.createdAt).toLocaleString('pt-BR')}
+                              </span>
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          onClick={() => handleApprovePurchase(purchase.id)}
+                          size="sm"
+                          className="bg-primary hover:bg-primary/90"
+                        >
+                          <Check className="w-4 h-4 mr-1" />
+                          Aprovar
+                        </Button>
+                        <Button
+                          onClick={() => handleRejectPurchase(purchase.id)}
+                          variant="destructive"
+                          size="sm"
+                        >
+                          <X className="w-4 h-4 mr-1" />
+                          Rejeitar
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         <Card>
           <CardHeader>

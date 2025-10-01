@@ -7,8 +7,19 @@ export interface RaffleNumber {
   soldAt?: string;
 }
 
+export interface PendingPurchase {
+  id: string;
+  numbers: number[];
+  buyerName: string;
+  buyerPhone: string;
+  buyerEmail: string;
+  createdAt: string;
+  totalAmount: number;
+}
+
 export interface RaffleData {
   numbers: RaffleNumber[];
+  pendingPurchases: PendingPurchase[];
   pixKey: string;
   pixName: string;
   whatsappNumber: string;
