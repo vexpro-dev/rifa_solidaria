@@ -17,6 +17,13 @@ export interface PendingPurchase {
   totalAmount: number;
 }
 
+export interface DrawResult {
+  firstPlace: number;
+  secondPlace: number;
+  thirdPlace: number;
+  drawnAt: string;
+}
+
 export interface RaffleData {
   numbers: RaffleNumber[];
   pendingPurchases: PendingPurchase[];
@@ -28,4 +35,5 @@ export interface RaffleData {
   prizeThird: number;
   ticketPrice: number;
   totalNumbers: number;
+  drawResult?: DrawResult;
 }

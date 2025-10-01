@@ -5,8 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Lock, Home, Check, X, RefreshCw, Clock, CheckCircle, XCircle } from 'lucide-react';
-import { getRaffleData, markNumberAsSold, verifyAdminPassword, resetRaffleData, approvePurchase, rejectPurchase } from '@/lib/raffle-storage';
+import { Lock, Home, Check, X, RefreshCw, Clock, CheckCircle, XCircle, Trophy } from 'lucide-react';
+import { getRaffleData, markNumberAsSold, verifyAdminPassword, resetRaffleData, approvePurchase, rejectPurchase, performDraw } from '@/lib/raffle-storage';
 import { RaffleData, RaffleNumber } from '@/types/raffle';
 import { useToast } from '@/hooks/use-toast';
 
@@ -160,6 +160,25 @@ const Admin = () => {
     }
   };
 
+  const handlePerformDraw = () => {
+    if (window.confirm('Tem certeza que deseja realizar o sorteio? Esta ação não pode ser desfeita!')) {
+      try {
+        performDraw();
+        toast({
+          title: 'Sorteio realizado!',
+          description: 'Os vencedores foram sorteados com sucesso.',
+        });
+        loadData();
+      } catch (error) {
+        toast({
+          title: 'Erro ao realizar sorteio',
+          description: error instanceof Error ? error.message : 'Erro desconhecido',
+          variant: 'destructive',
+        });
+      }
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background p-4 sm:p-6 lg:p-8">
       <div className="container mx-auto max-w-7xl">
@@ -287,44 +306,67 @@ const Admin = () => {
           </Card>
         )}
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Gerenciar Vendas</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-10 gap-2">
-              {raffleData.numbers.map((num) => (
-                <button
-                  key={num.number}
-                  onClick={() => num.status === 'available' && handleMarkAsSold(num)}
-                  disabled={num.status !== 'available'}
-                  className={`
-                    aspect-square rounded-lg font-semibold text-sm transition-all
-                    flex items-center justify-center relative
-                    ${num.status === 'sold' ? 'bg-destructive text-destructive-foreground cursor-not-allowed' : ''}
-                    ${num.status === 'available' ? 'bg-primary text-primary-foreground hover:scale-110 cursor-pointer' : ''}
-                  `}
-                  title={num.status === 'sold' ? `Vendido para ${num.buyerName}` : 'Clique para marcar como vendido'}
-                >
-                  {String(num.number).padStart(3, '0')}
-                  {num.status === 'sold' && <Check className="absolute inset-0 m-auto w-6 h-6" />}
-                </button>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        {soldNumbers.length > 0 && (
-          <Card className="mt-6">
+        {raffleData.drawResult && (
+          <Card className="mb-8 border-primary bg-primary/5">
             <CardHeader>
-              <CardTitle>Números Vendidos - Detalhes</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <Trophy className="w-6 h-6 text-primary" />
+                Resultado do Sorteio
+              </CardTitle>
             </CardHeader>
             <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="bg-amber-100 dark:bg-amber-900/20 p-6 rounded-lg text-center border-2 border-amber-400">
+                  <Trophy className="w-8 h-8 text-amber-600 mx-auto mb-2" />
+                  <h3 className="text-lg font-bold mb-2">1º Lugar</h3>
+                  <p className="text-4xl font-bold text-amber-600">
+                    {String(raffleData.drawResult.firstPlace).padStart(3, '0')}
+                  </p>
+                  <p className="text-sm mt-2 text-muted-foreground">R$ {raffleData.prizeFirst.toFixed(2)}</p>
+                </div>
+                <div className="bg-gray-100 dark:bg-gray-800 p-6 rounded-lg text-center border-2 border-gray-400">
+                  <Trophy className="w-8 h-8 text-gray-600 mx-auto mb-2" />
+                  <h3 className="text-lg font-bold mb-2">2º Lugar</h3>
+                  <p className="text-4xl font-bold text-gray-600">
+                    {String(raffleData.drawResult.secondPlace).padStart(3, '0')}
+                  </p>
+                  <p className="text-sm mt-2 text-muted-foreground">R$ {raffleData.prizeSecond.toFixed(2)}</p>
+                </div>
+                <div className="bg-orange-100 dark:bg-orange-900/20 p-6 rounded-lg text-center border-2 border-orange-400">
+                  <Trophy className="w-8 h-8 text-orange-600 mx-auto mb-2" />
+                  <h3 className="text-lg font-bold mb-2">3º Lugar</h3>
+                  <p className="text-4xl font-bold text-orange-600">
+                    {String(raffleData.drawResult.thirdPlace).padStart(3, '0')}
+                  </p>
+                  <p className="text-sm mt-2 text-muted-foreground">R$ {raffleData.prizeThird.toFixed(2)}</p>
+                </div>
+              </div>
+              <p className="text-center text-sm text-muted-foreground mt-4">
+                Sorteio realizado em {new Date(raffleData.drawResult.drawnAt).toLocaleString('pt-BR')}
+              </p>
+            </CardContent>
+          </Card>
+        )}
+
+        <Card className="mt-6">
+          <CardHeader>
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <CardTitle>Lista de Vendas</CardTitle>
+              {!raffleData.drawResult && soldNumbers.length === raffleData.totalNumbers && (
+                <Button onClick={handlePerformDraw} className="bg-primary hover:bg-primary/90">
+                  <Trophy className="w-4 h-4 mr-2" />
+                  Realizar Sorteio
+                </Button>
+              )}
+            </div>
+          </CardHeader>
+          <CardContent>
+            {soldNumbers.length > 0 ? (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b">
-                      <th className="text-left p-2">Número</th>
+                      <th className="text-left p-2">Números</th>
                       <th className="text-left p-2">Nome</th>
                       <th className="text-left p-2">Telefone</th>
                       <th className="text-left p-2">Email</th>
@@ -332,23 +374,46 @@ const Admin = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {soldNumbers.map((num) => (
-                      <tr key={num.number} className="border-b hover:bg-muted/50">
-                        <td className="p-2 font-bold">{String(num.number).padStart(3, '0')}</td>
-                        <td className="p-2">{num.buyerName}</td>
-                        <td className="p-2">{num.buyerPhone}</td>
-                        <td className="p-2">{num.buyerEmail}</td>
+                    {Object.values(
+                      soldNumbers.reduce((acc, num) => {
+                        const key = `${num.buyerName}-${num.buyerPhone}-${num.buyerEmail}`;
+                        if (!acc[key]) {
+                          acc[key] = {
+                            ...num,
+                            numbers: [num.number],
+                          };
+                        } else {
+                          acc[key].numbers.push(num.number);
+                        }
+                        return acc;
+                      }, {} as Record<string, RaffleNumber & { numbers: number[] }>)
+                    ).map((sale, index) => (
+                      <tr key={index} className="border-b hover:bg-muted/50">
                         <td className="p-2">
-                          {num.soldAt ? new Date(num.soldAt).toLocaleDateString('pt-BR') : '-'}
+                          <div className="flex flex-wrap gap-1">
+                            {sale.numbers.map((num) => (
+                              <span key={num} className="bg-primary/10 text-primary px-2 py-1 rounded text-xs font-semibold">
+                                {String(num).padStart(3, '0')}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="p-2">{sale.buyerName}</td>
+                        <td className="p-2">{sale.buyerPhone}</td>
+                        <td className="p-2">{sale.buyerEmail}</td>
+                        <td className="p-2">
+                          {sale.soldAt ? new Date(sale.soldAt).toLocaleDateString('pt-BR') : '-'}
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            </CardContent>
-          </Card>
-        )}
+            ) : (
+              <p className="text-center text-muted-foreground py-8">Nenhuma venda confirmada ainda.</p>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
       <Dialog open={markSoldDialogOpen} onOpenChange={setMarkSoldDialogOpen}>

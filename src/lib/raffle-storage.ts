@@ -175,3 +175,24 @@ export const resetRaffleData = (): void => {
   const initialData = initializeRaffleData();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(initialData));
 };
+
+export const performDraw = (): void => {
+  const data = getRaffleData();
+  const soldNumbers = data.numbers.filter((n) => n.status === 'sold').map((n) => n.number);
+  
+  if (soldNumbers.length < 3) {
+    throw new Error('É necessário ter pelo menos 3 números vendidos para realizar o sorteio');
+  }
+
+  // Embaralhar e selecionar 3 números
+  const shuffled = [...soldNumbers].sort(() => Math.random() - 0.5);
+  
+  data.drawResult = {
+    firstPlace: shuffled[0],
+    secondPlace: shuffled[1],
+    thirdPlace: shuffled[2],
+    drawnAt: new Date().toISOString(),
+  };
+
+  saveRaffleData(data);
+};
