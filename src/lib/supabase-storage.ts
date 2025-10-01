@@ -17,15 +17,18 @@ export class SupabaseStorage {
       const { data, error } = await supabase
         .from(TABLES.RAFFLE_CONFIG)
         .select('*')
-        .single();
+        .limit(1);
 
-      if (error && error.code !== 'PGRST116') {
+      if (error) {
         throw error;
       }
 
-      if (!data) {
+      if (!data || data.length === 0) {
         return null;
       }
+
+      // Use the first configuration found
+      const config = data[0];
 
       // Get raffle numbers
       const numbers = await this.getRaffleNumbers();
@@ -45,14 +48,14 @@ export class SupabaseStorage {
       return {
         numbers,
         pendingPurchases,
-        pixKey: data.pix_key,
-        pixName: data.pix_name,
-        whatsappNumber: data.whatsapp_number,
-        prizeFirst: data.prize_first,
-        prizeSecond: data.prize_second,
-        prizeThird: data.prize_third,
-        ticketPrice: data.ticket_price,
-        totalNumbers: data.total_numbers,
+        pixKey: config.pix_key,
+        pixName: config.pix_name,
+        whatsappNumber: config.whatsapp_number,
+        prizeFirst: config.prize_first,
+        prizeSecond: config.prize_second,
+        prizeThird: config.prize_third,
+        ticketPrice: config.ticket_price,
+        totalNumbers: config.total_numbers,
         drawResult,
       };
     } catch (error) {
@@ -191,13 +194,50 @@ export class SupabaseStorage {
     }
   }
 
+  // Delete specific pending purchase
+  static async deletePendingPurchase(purchaseId: string): Promise<void> {
+    try {
+      const { error } = await supabase
+        .from(TABLES.PENDING_PURCHASES)
+        .delete()
+        .eq('id', purchaseId);
+
+      if (error) throw error;
+    } catch (error) {
+      console.error('Error deleting pending purchase:', error);
+      throw error;
+    }
+  }
+
+  // Update specific raffle number
+  static async updateRaffleNumber(number: number, updates: Partial<RaffleNumber>): Promise<void> {
+    try {
+      const updateData: any = {};
+      
+      if (updates.status !== undefined) updateData.status = updates.status;
+      if (updates.buyerName !== undefined) updateData.buyer_name = updates.buyerName;
+      if (updates.buyerPhone !== undefined) updateData.buyer_phone = updates.buyerPhone;
+      if (updates.soldAt !== undefined) updateData.sold_at = updates.soldAt;
+
+      const { error } = await supabase
+        .from(TABLES.RAFFLE_NUMBERS)
+        .update(updateData)
+        .eq('number', number);
+
+      if (error) throw error;
+    } catch (error) {
+      console.error('Error updating raffle number:', error);
+      throw error;
+    }
+  }
+
   // Draw Results
   static async getDrawResults(): Promise<DrawResultDB[]> {
     try {
       const { data, error } = await supabase
         .from(TABLES.DRAW_RESULTS)
         .select('*')
-        .order('draw_date', { ascending: false });
+        .order('drawn_at', { ascending: false });
 
       if (error) throw error;
 

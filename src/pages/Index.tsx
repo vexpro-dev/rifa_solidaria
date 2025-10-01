@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { ShoppingCart, Lock } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getRaffleData, createPendingPurchase } from '@/lib/raffle-storage';
+import { CacheManager } from '@/lib/cache-manager';
 import { RaffleData } from '@/types/raffle';
 import { Link } from 'react-router-dom';
 
@@ -19,7 +20,27 @@ const Index = () => {
   const { toast } = useToast();
 
   useEffect(() => {
+    // Limpar cache ao inicializar para garantir dados frescos
+    CacheManager.clearAllCache();
     loadRaffleData();
+    
+    // Configurar polling para sincronização automática a cada 10 segundos
+    const interval = setInterval(() => {
+      loadRaffleData();
+    }, 10000);
+
+    // Limpar interval quando o componente for desmontado
+    return () => clearInterval(interval);
+  }, []);
+
+  // Adicionar listener para quando a aba volta ao foco
+  useEffect(() => {
+    const handleFocus = () => {
+      loadRaffleData();
+    };
+
+    window.addEventListener('focus', handleFocus);
+    return () => window.removeEventListener('focus', handleFocus);
   }, []);
 
   const loadRaffleData = async () => {

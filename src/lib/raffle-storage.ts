@@ -29,40 +29,37 @@ const initializeRaffleData = (): RaffleData => {
 
 export const getRaffleData = async (): Promise<RaffleData> => {
   try {
-    // Try to get data from Supabase first
+    // Always try to get data from Supabase first
     const supabaseData = await SupabaseStorage.getRaffleData();
     if (supabaseData) {
+      // Clear localStorage to avoid conflicts
+      localStorage.removeItem(STORAGE_KEY);
       return supabaseData;
     }
   } catch (error) {
-    console.warn('Failed to fetch from Supabase, falling back to localStorage:', error);
+    console.error('Failed to fetch from Supabase:', error);
+    throw new Error('Erro ao conectar com o servidor. Tente novamente.');
   }
 
-  // Fallback to localStorage
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (!stored) {
-    const initialData = initializeRaffleData();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(initialData));
+  // If no data in Supabase, initialize and save
+  const initialData = initializeRaffleData();
+  try {
+    await SupabaseStorage.saveRaffleData(initialData);
     return initialData;
+  } catch (error) {
+    console.error('Failed to initialize data in Supabase:', error);
+    throw new Error('Erro ao inicializar dados. Tente novamente.');
   }
-  const data = JSON.parse(stored);
-  // Garantir compatibilidade com dados antigos
-  if (!data.pendingPurchases) {
-    data.pendingPurchases = [];
-  }
-  return data;
 };
 
 export const saveRaffleData = async (data: RaffleData): Promise<void> => {
   try {
-    // Save to Supabase first
+    // Save to Supabase only - no localStorage backup
     await SupabaseStorage.saveRaffleData(data);
   } catch (error) {
-    console.warn('Failed to save to Supabase, saving to localStorage only:', error);
+    console.error('Failed to save to Supabase:', error);
+    throw new Error('Erro ao salvar dados. Tente novamente.');
   }
-  
-  // Always save to localStorage as backup
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
 };
 
 export const markNumberAsSold = async (
@@ -152,7 +149,13 @@ export const createPendingPurchase = async (
   });
 
   data.pendingPurchases.push(purchase);
+  
+  // Salvar dados atualizados
   await saveRaffleData(data);
+  
+  // Forçar atualização no Supabase para garantir sincronização
+  await SupabaseStorage.saveRaffleData(data);
+  
   return purchaseId;
 };
 
@@ -162,7 +165,20 @@ export const approvePurchase = async (purchaseId: string): Promise<void> => {
   
   if (!purchase) return;
 
-  // Marcar números como vendidos
+  // Marcar números como vendidos no Supabase diretamente
+  for (const num of purchase.numbers) {
+    await SupabaseStorage.updateRaffleNumber(num, {
+      status: 'sold',
+      buyerName: purchase.buyerName,
+      buyerPhone: purchase.buyerPhone,
+      soldAt: new Date().toISOString(),
+    });
+  }
+
+  // Remover compra pendente diretamente do Supabase
+  await SupabaseStorage.deletePendingPurchase(purchaseId);
+
+  // Atualizar dados locais
   purchase.numbers.forEach((num) => {
     const numberIndex = data.numbers.findIndex((n) => n.number === num);
     if (numberIndex !== -1) {
@@ -176,8 +192,10 @@ export const approvePurchase = async (purchaseId: string): Promise<void> => {
     }
   });
 
-  // Remover da lista de pendentes
+  // Remover da lista de pendentes local
   data.pendingPurchases = data.pendingPurchases.filter((p) => p.id !== purchaseId);
+  
+  // Salvar dados atualizados localmente
   await saveRaffleData(data);
 };
 
@@ -187,7 +205,23 @@ export const rejectPurchase = async (purchaseId: string): Promise<void> => {
   
   if (!purchase) return;
 
-  // Liberar os números reservados
+  // Liberar os números reservados no Supabase diretamente
+  for (const num of purchase.numbers) {
+    const numberIndex = data.numbers.findIndex((n) => n.number === num);
+    if (numberIndex !== -1 && data.numbers[numberIndex].status === 'reserved') {
+      await SupabaseStorage.updateRaffleNumber(num, {
+        status: 'available',
+        buyerName: null,
+        buyerPhone: null,
+        soldAt: null,
+      });
+    }
+  }
+
+  // Remover compra pendente diretamente do Supabase
+  await SupabaseStorage.deletePendingPurchase(purchaseId);
+
+  // Atualizar dados locais
   purchase.numbers.forEach((num) => {
     const numberIndex = data.numbers.findIndex((n) => n.number === num);
     if (numberIndex !== -1 && data.numbers[numberIndex].status === 'reserved') {
@@ -195,19 +229,24 @@ export const rejectPurchase = async (purchaseId: string): Promise<void> => {
     }
   });
 
-  // Remover da lista de pendentes
+  // Remover da lista de pendentes local
   data.pendingPurchases = data.pendingPurchases.filter((p) => p.id !== purchaseId);
+  
+  // Salvar dados atualizados localmente
   await saveRaffleData(data);
 };
 
 export const resetRaffleData = async (): Promise<void> => {
   const initialData = initializeRaffleData();
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(initialData));
+  
+  // Clear localStorage completely
+  localStorage.removeItem(STORAGE_KEY);
   
   try {
     await SupabaseStorage.saveRaffleData(initialData);
   } catch (error) {
-    console.warn('Failed to reset data in Supabase:', error);
+    console.error('Failed to reset data in Supabase:', error);
+    throw new Error('Erro ao resetar dados. Tente novamente.');
   }
 };
 

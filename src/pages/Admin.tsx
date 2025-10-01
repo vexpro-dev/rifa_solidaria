@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Lock, Home, Check, X, RefreshCw, Clock, CheckCircle, XCircle, Trophy, Trash2 } from 'lucide-react';
 import { getRaffleData, markNumberAsSold, verifyAdminPassword, resetRaffleData, approvePurchase, rejectPurchase, performDraw, unmarkNumberAsSold } from '@/lib/raffle-storage';
 import { RaffleData, RaffleNumber } from '@/types/raffle';
+import { CacheManager } from '@/lib/cache-manager';
 import { useToast } from '@/hooks/use-toast';
 
 const Admin = () => {
@@ -23,7 +24,29 @@ const Admin = () => {
 
   useEffect(() => {
     if (authenticated) {
+      // Limpar cache ao autenticar para garantir dados frescos
+      CacheManager.clearAllCache();
       loadData();
+      
+      // Configurar polling para sincronização automática a cada 15 segundos no admin
+      const interval = setInterval(() => {
+        loadData();
+      }, 15000);
+
+      // Limpar interval quando o componente for desmontado ou usuário sair
+      return () => clearInterval(interval);
+    }
+  }, [authenticated]);
+
+  // Adicionar listener para quando a aba volta ao foco
+  useEffect(() => {
+    if (authenticated) {
+      const handleFocus = () => {
+        loadData();
+      };
+
+      window.addEventListener('focus', handleFocus);
+      return () => window.removeEventListener('focus', handleFocus);
     }
   }, [authenticated]);
 
@@ -246,6 +269,10 @@ const Admin = () => {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
           <h1 className="text-3xl font-bold">Painel Administrativo</h1>
           <div className="flex gap-2">
+            <Button variant="outline" onClick={loadData}>
+              <RefreshCw className="w-4 h-4 mr-2" />
+              Atualizar Dados
+            </Button>
             {raffleData.drawResult && (
               <Button variant="outline" onClick={handleReset}>
                 <RefreshCw className="w-4 h-4 mr-2" />
@@ -267,6 +294,9 @@ const Admin = () => {
             <CardContent>
               <div className="text-2xl font-bold text-primary">{soldNumbers.length}</div>
               <p className="text-xs text-muted-foreground">de {raffleData.totalNumbers} números</p>
+              <div className="mt-2 text-xs text-muted-foreground">
+                Última atualização: {new Date().toLocaleTimeString()}
+              </div>
             </CardContent>
           </Card>
 
@@ -277,6 +307,9 @@ const Admin = () => {
             <CardContent>
               <div className="text-2xl font-bold text-green-600">{availableNumbers.length}</div>
               <p className="text-xs text-muted-foreground">números livres</p>
+              <div className="mt-2 text-xs text-muted-foreground">
+                {((availableNumbers.length / raffleData.totalNumbers) * 100).toFixed(1)}% disponível
+              </div>
             </CardContent>
           </Card>
 
@@ -287,6 +320,9 @@ const Admin = () => {
             <CardContent>
               <div className="text-2xl font-bold text-yellow-600">{reservedNumbers.length}</div>
               <p className="text-xs text-muted-foreground">aguardando pagamento</p>
+              <div className="mt-2 text-xs text-muted-foreground">
+                R$ {(reservedNumbers.length * raffleData.ticketPrice).toFixed(2)} em reserva
+              </div>
             </CardContent>
           </Card>
 
@@ -301,6 +337,9 @@ const Admin = () => {
               <p className="text-xs text-muted-foreground">
                 + R$ {pendingRevenue.toFixed(2)} pendente
               </p>
+              <div className="mt-2 text-xs text-muted-foreground">
+                Meta: R$ {(raffleData.totalNumbers * raffleData.ticketPrice).toFixed(2)}
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -328,21 +367,21 @@ const Admin = () => {
                           Total: R$ {purchase.totalAmount.toFixed(2)}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {new Date(purchase.createdAt).toLocaleString('pt-BR')}
+                          Criado em: {new Date(purchase.createdAt).toLocaleString()}
                         </p>
                       </div>
                       <div className="flex gap-2">
                         <Button
                           onClick={() => handleApprovePurchase(purchase.id)}
                           size="sm"
-                          className="bg-primary hover:bg-primary/90"
+                          className="bg-green-600 hover:bg-green-700"
                         >
                           <Check className="w-4 h-4 mr-1" />
                           Aprovar
                         </Button>
                         <Button
                           onClick={() => handleRejectPurchase(purchase.id)}
-                          variant="destructive"
+                          variant="outline"
                           size="sm"
                         >
                           <X className="w-4 h-4 mr-1" />
@@ -356,6 +395,35 @@ const Admin = () => {
             </CardContent>
           </Card>
         )}
+
+        {/* Debug Information */}
+        <Card className="mb-8 border-dashed border-2">
+          <CardHeader>
+            <CardTitle className="text-sm text-muted-foreground">
+              🔧 Informações de Debug (Sincronização)
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+              <div>
+                <p className="font-medium">Status dos Números:</p>
+                <p>Vendidos: {soldNumbers.length}</p>
+                <p>Reservados: {reservedNumbers.length}</p>
+                <p>Disponíveis: {availableNumbers.length}</p>
+              </div>
+              <div>
+                <p className="font-medium">Compras Pendentes:</p>
+                <p>Total: {raffleData.pendingPurchases.length}</p>
+                <p>Valor Pendente: R$ {pendingRevenue.toFixed(2)}</p>
+              </div>
+              <div>
+                <p className="font-medium">Última Sincronização:</p>
+                <p>{new Date().toLocaleString()}</p>
+                <p className="text-xs text-green-600">✅ Conectado ao Supabase</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
         {raffleData.drawResult && (
           <Card className="mb-8 border-primary bg-primary/5">
