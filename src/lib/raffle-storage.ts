@@ -67,6 +67,20 @@ export const markNumberAsSold = (
   }
 };
 
+export const unmarkNumberAsSold = (numberValues: number[]): void => {
+  const data = getRaffleData();
+  numberValues.forEach((num) => {
+    const numberIndex = data.numbers.findIndex((n) => n.number === num);
+    if (numberIndex !== -1 && data.numbers[numberIndex].status === 'sold') {
+      data.numbers[numberIndex] = {
+        number: data.numbers[numberIndex].number,
+        status: 'available',
+      };
+    }
+  });
+  saveRaffleData(data);
+};
+
 export const reserveNumbers = (numberValues: number[]): void => {
   const data = getRaffleData();
   numberValues.forEach((num) => {

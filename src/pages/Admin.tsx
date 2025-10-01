@@ -5,8 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Lock, Home, Check, X, RefreshCw, Clock, CheckCircle, XCircle, Trophy } from 'lucide-react';
-import { getRaffleData, markNumberAsSold, verifyAdminPassword, resetRaffleData, approvePurchase, rejectPurchase, performDraw } from '@/lib/raffle-storage';
+import { Lock, Home, Check, X, RefreshCw, Clock, CheckCircle, XCircle, Trophy, Trash2 } from 'lucide-react';
+import { getRaffleData, markNumberAsSold, verifyAdminPassword, resetRaffleData, approvePurchase, rejectPurchase, performDraw, unmarkNumberAsSold } from '@/lib/raffle-storage';
 import { RaffleData, RaffleNumber } from '@/types/raffle';
 import { useToast } from '@/hooks/use-toast';
 
@@ -176,6 +176,17 @@ const Admin = () => {
           variant: 'destructive',
         });
       }
+    }
+  };
+
+  const handleUnmarkSale = (numbers: number[], buyerName: string) => {
+    if (window.confirm(`Tem certeza que deseja desconfirmar a venda de ${buyerName}? Os números serão liberados.`)) {
+      unmarkNumberAsSold(numbers);
+      toast({
+        title: 'Venda desconfirmada',
+        description: 'Os números foram liberados novamente.',
+      });
+      loadData();
     }
   };
 
@@ -373,6 +384,7 @@ const Admin = () => {
                       <th className="text-left p-2">Telefone</th>
                       <th className="text-left p-2">Email</th>
                       <th className="text-left p-2">Data</th>
+                      {!raffleData.drawResult && <th className="text-left p-2">Ações</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -406,6 +418,18 @@ const Admin = () => {
                         <td className="p-2">
                           {sale.soldAt ? new Date(sale.soldAt).toLocaleDateString('pt-BR') : '-'}
                         </td>
+                        {!raffleData.drawResult && (
+                          <td className="p-2">
+                            <Button
+                              onClick={() => handleUnmarkSale(sale.numbers, sale.buyerName || '')}
+                              variant="ghost"
+                              size="sm"
+                              className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>
